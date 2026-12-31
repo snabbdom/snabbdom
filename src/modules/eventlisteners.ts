@@ -57,6 +57,13 @@ function updateEventListeners(oldVnode: VNode, vnode?: VNode): void {
 
   // optimization for reused immutable handlers
   if (oldOn === on) {
+    // The listener is stored on the vnode, so hand it over to the new
+    // vnode. Otherwise a later patch cannot remove or update it, because
+    // it looks for the listener on the (then old) vnode.
+    if (vnode && oldListener) {
+      (vnode as any).listener = oldListener;
+      oldListener.vnode = vnode;
+    }
     return;
   }
 
