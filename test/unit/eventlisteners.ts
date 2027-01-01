@@ -1,6 +1,6 @@
 import { assert } from "@esm-bundle/chai";
 
-import { VNode, init, eventListenersModule, h } from "../../src/index";
+import { VNode, init, eventListenersModule, h, thunk } from "../../src/index";
 
 const patch = init([eventListenersModule]);
 
@@ -121,5 +121,27 @@ describe("event listeners", () => {
     assert.strictEqual(1, result.length);
     elm.firstChild.click();
     assert.strictEqual(3, result.length);
+  });
+  it("uses the latest handler after a thunk is skipped and rendered again", () => {
+    const clicked: number[] = [];
+    const view = (n: number) =>
+      h("button", { on: { click: () => clicked.push(n) } }, `count ${n}`);
+    let vnode: any = patch(vnode0, thunk("button", view, [1]));
+    vnode = patch(vnode, thunk("button", view, [1]));
+    vnode = patch(vnode, thunk("button", view, [2]));
+    vnode.elm.click();
+    assert.deepEqual(clicked, [2]);
+  });
+  it("removes the handler after a thunk is skipped and rendered without it", () => {
+    const clicked: number[] = [];
+    const view = (n: number) =>
+      n > 0
+        ? h("button", { on: { click: () => clicked.push(n) } }, `count ${n}`)
+        : h("button", `count ${n}`);
+    let vnode: any = patch(vnode0, thunk("button", view, [1]));
+    vnode = patch(vnode, thunk("button", view, [1]));
+    vnode = patch(vnode, thunk("button", view, [0]));
+    vnode.elm.click();
+    assert.deepEqual(clicked, []);
   });
 });
